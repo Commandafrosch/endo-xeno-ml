@@ -1,0 +1,321 @@
+# Data Sources and Input Configuration
+data:
+  input_dir: "data/raw"
+  input_files:
+    endogenous: "endo-smiles_v2.smi"
+    xenobiotic: "xeno-smiles_v2.smi"
+  
+# Output Directory Structure
+output:
+  base_dir: "results"
+  structure:
+    processed: "processed"
+    fingerprints: "fingerprints"
+    models: "models"
+    plots: "plots"
+    reports: "reports"
+    checkpoints: "checkpoints"
+
+# Data Preprocessing Configuration
+preprocessing:
+  input_files:
+    endogenous: "endo-smiles_v2.smi"
+    xenobiotic: "xeno-smiles_v2.smi"
+  
+  descriptors:
+    - "MolWt"
+    - "MolLogP"
+    - "TPSA"
+    - "NumHDonors"
+    - "NumHAcceptors"
+    - "NumRotatableBonds"
+    - "NumAromaticRings"
+    - "NumSaturatedRings"
+    - "NumAliphaticRings"
+    - "BertzCT"
+    - "HeavyAtomCount"
+    - "LabuteASA"
+    - "MaxEStateIndex"
+    - "MinEStateIndex"
+  
+  validation:
+    remove_duplicates: true
+    remove_invalid: true
+    max_mol_weight: 1000
+    min_mol_weight: 50
+
+fingerprints:
+  morgan:
+    radius: 2
+    nbits: 2048         # Standard Bit-Länge (Trade-off Auflösung vs. Ressourcen)
+    use_chirality: true
+    use_features: false
+
+# Model Training Configuration
+training:
+  # Data splitting
+  test_size: 0.2
+  validation_size: 0.1
+  random_state: 42
+  split_method: "scaffold"      # 'scaffold' (recoended) or 'random'
+  model_type: "random_forest"   # Explicit model specification for pipeline
+  
+  # Class Balance Handling
+  # Options:
+  #   'class_weight' (default): Use sklearn class_weight='balanced' in model
+  #                             Automatically adjusts weights by class frequency
+  #   'undersample': Randm undersampling of majority class
+  #                  Use for severe imbalance (>10:1 ratio)
+  #   'none': No balance handling (not recommended for imbalanced data)
+  balance_method: "class_weight"
+  
+  # Random Forest Parameters
+  random_forest:
+    n_estimators: 500    # Moderate Ensemble-Größe (schnell + stabil)
+    max_depth: 30        # Begrenzte Tiefe zur Komplexitätskontrolle
+    min_samples_split: 2
+    min_samples_leaf: 1
+    max_features: "sqrt"
+    bootstrap: true
+    oob_score: true
+    class_weight: "balanced"
+    n_jobs: -1
+  
+  # Model evaluation
+  cross_validation:
+    cv_folds: 10
+    scoring: ["roc_auc", "precision", "recall", "f1"]
+  
+  # Hyperparameter tuning - deaktiviert für moderate, reproduzierbare Runs
+  hyperparameter_tuning:
+    enabled: false
+    # param_grid (bei Bedarf reaktivierbar):
+    #   n_estimators: [300, 500, 800]
+    #   max_depth: [20, 30, 40, null]
+    #   min_samples_split: [2, 5]
+    #   max_features: ["sqrt", "log2"]
+
+# Visualization and Plotting Configuration
+visualization:
+  plot_style:
+    style: "seaborn-v0_8-whitegrid"
+    dpi: 600            # MAXIMUM quality
+    font_size: 14
+    figure_size: [16, 12] # LARGE figures
+    save_format: "png"
+  
+  color_scheme:
+    endogenous: "#2E7D32"
+    xenobiotic: "#C62828"
+    primary: "#1565C0"
+    secondary: "#424242"
+    accent: "#FF6F00"
+    background: "#F5F5F5"
+    correct: "#4CAF50"
+    incorrect: "#F44336"
+    uncertain: "#FF9800"
+  
+  # Plot-specific configurations
+  plots:
+    chemical_space:
+      sample_size: 5000           # Max samples for t-SNE/PCA (larger = slower)
+      pca_components: 50          # PCA components for t-SNE preprocessing
+      tsne_perplexity: 30         # t-SNE perplexity parameter
+    feature_importance:
+      top_n: 20                   # Number of top features to show
+      show_values: true           # Show values on bars
+    molecular_complexity:
+      enabled: true               # Enable complexity analysis
+    smiles_errors:
+      enabled: true               # Enable SMILES error visualization
+      show_examples: false        # Show example SMILES for each error type
+    roc_curves:
+      enabled: true
+      save_format: "png"
+    pr_curves:
+      enabled: true
+  
+  # ALL plot categories enabled
+  plot_categories:
+    data_exploration:
+      - "class_distribution"
+      - "molecular_weight_distribution"
+      - "logp_distribution"
+      - "smiles_length_distribution"
+      - "ring_count_analysis"
+      - "descriptor_correlation_heatmap"
+      - "scaffold_diversity"
+      - "molecular_properties"
+      - "descriptor_distributions"
+      - "chemical_space_pca"
+      - "chemical_space_tsne"
+      - "molecular_complexity"
+    
+    model_performance:
+      - "roc_curves"
+      - "precision_recall_curves"
+      - "confusion_matrix"
+      - "feature_importance"
+      - "calibration_plot"
+      - "learning_curves"
+      - "validation_curves"
+    
+    fingerprint_analysis:
+      - "bit_distribution"
+      - "fingerprint_similarity"
+      - "tanimoto_heatmap"
+      - "scaffold_analysis"
+    
+    documentation:
+      - "method_overview"
+      - "results_comparison"
+      - "pipeline_flowchart"
+
+# Results and Reporting Configuration
+reporting:
+  results_file: "pipeline_results.json"
+  
+  metrics:
+    classification:
+      - "accuracy"
+      - "precision"
+      - "recall"
+      - "f1_score"
+      - "roc_auc"
+      - "pr_auc"
+      - "specificity"
+      - "npv"
+    
+    data_quality:
+      - "total_molecules"
+      - "valid_molecules"
+      - "duplicate_count"
+      - "class_balance"
+    
+    model_stats:
+      - "training_time"
+      - "prediction_time"
+      - "model_size"
+      - "feature_count"
+  
+  export:
+    csv: true
+    json: true
+    yaml: true
+    excel: true
+
+# Enhanced Logging Configuration
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - [%(filename)s:%(lineno)d] - %(message)s"
+  file: "performance_pipeline.log"
+  console: true
+  component_logs:
+    fingerprints: "fingerprints.log"
+    training: "training.log"
+    visualization: "visualization.log"
+  max_bytes: 200000000  # 200MB
+  backup_count: 10
+
+# Pipeline Execution Configuration
+execution:
+  checkpoints:
+    enabled: true
+    compress: true
+    cleanup_old: false    # Keep checkpoints for analysis
+    max_checkpoints: 20   # More checkpoints
+  
+  # Parallel processing
+  parallel:
+    n_jobs: -1           # Use ALL cores
+    backend: "threading"
+    max_workers_fingerprints: 32  # MAXIMUM parallelization
+    max_workers_prediction: 16    # HIGH parallelization
+  
+  # Memory management
+  memory:
+    chunk_size: 2000     # Conservative chunk size to prevent OOM kills on cluster nodes
+                         # Increase only if you have confirmed sufficient memory per worker
+                         # For preprocessing, also use PREPROC_MAX_CHUNK env var
+    low_memory_mode: false
+    sparse_matrices: true
+    memory_limit_gb: 32   # Conservative for typical cluster allocations (8 CPUs × 4GB)
+    optimization_threshold: 0.9
+  
+  # Performance monitoring
+  profiling:
+    enabled: true
+    memory_profiling: true
+    time_profiling: true
+    profile_output: "performance_profile.txt"
+
+# External Tools and Dependencies
+external:
+  rdkit:
+    cleanup_warnings: true
+    sanitize_mol: true
+    n_jobs: -1  # Use all cores for RDKit operations
+  
+  sklearn:
+    random_state: 42
+    n_jobs: -1
+
+# SLURM-specific Configuration
+slurm:
+  use_scratch: true
+  scratch_dir: "${SLURM_TMPDIR:-/tmp}"
+  
+  # High-performance resource allocation
+  default_resources:
+    preprocessing:
+      cpus: 16
+      memory: "64G"
+      time: "00:30:00"
+    fingerprints:
+      cpus: 8
+      memory: "48G"
+      time: "00:45:00"
+      array: "1-8%8"
+    training:
+      cpus: 32
+      memory: "256G"
+      time: "01:00:00"
+    visualization:
+      cpus: 16
+      memory: "96G"
+      time: "00:20:00"
+    prediction:
+      cpus: 8
+      memory: "64G"
+      time: "00:15:00"
+      array: "1-16%16"
+    documentation:
+      cpus: 4
+      memory: "8G"
+      time: "00:10:00"
+
+# Documentation and Publication
+documentation:
+  publication_figures:
+    figure_1: "data_exploration/class_distribution"
+    figure_2: "data_exploration/chemical_space_pca"
+    figure_3: "model_performance/roc_curves"
+    figure_4: "model_performance/feature_importance"
+    figure_5: "documentation/summary_dashboard"
+  
+  figure_sizes:
+    single_column: [3.5, 2.5]
+    double_column: [7, 5]
+    presentation: [16, 12]
+    poster: [24, 18]
+
+# Development and Testing
+# NOTE: test_subset_size is NOT set - pipeline uses all the data by default (900k round about)
+# Set test_subset_size to a positive integer only for quick testing/debugging
+development:
+  debug_mode: false
+  verbose_output: true
+  profile_performance: true
+  unit_tests: false
+  integration_tests: false
+  # test_subset_size: null  # Uncomment and set value only for quick testing
